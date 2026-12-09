@@ -1,3 +1,26 @@
 ﻿# Word kaynak dosyalari depoya eklenmez
 *.docx
 ~$*
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+*.iml
+.idea/
+.vscode/
+
+# Android
+android/.gradle/
+android/local.properties
+android/captures/
+android/key.properties
+*.jks
+*.keystore
+
+# Diger
+.DS_Store
+*.log
