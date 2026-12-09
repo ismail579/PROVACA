@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1085639987935",
+    "project_id": "provaca",
+    "storage_bucket": "provaca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1085639987935:android:41d15467180afa7a9b4f6a",
+        "android_client_info": {
+          "package_name": "com.provaca.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzwOUiur1uCVfsgZW387PcmVg82b46LrU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
