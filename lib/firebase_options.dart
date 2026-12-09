@@ -1,5 +1,5 @@
-// Firebase baglanti ayarlari (flutterfire configure ciktisiyla ayni yapi).
-// Degerler android/app/google-services.json dosyasindan alindi.
+// Firebase bağlantı ayarları (flutterfire configure çıktısıyla aynı yapı).
+// Değerler android/app/google-services.json dosyasından alındı.
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
@@ -7,13 +7,13 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError('Provaca su an sadece Android icin ayarli.');
+      throw UnsupportedError('Provaca şu an sadece Android için ayarlı.');
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return android;
       default:
-        throw UnsupportedError('Provaca su an sadece Android icin ayarli.');
+        throw UnsupportedError('Provaca şu an sadece Android için ayarlı.');
     }
   }
 
