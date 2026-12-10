@@ -114,7 +114,11 @@ class _FillersScreenState extends State<FillersScreen> {
                   runSpacing: 8,
                   children: [
                     for (final f in [...AnalysisService.defaultFillers, 'ııı / eee'])
-                      Chip(label: Text(f), side: BorderSide.none),
+                      Chip(
+                        label: Text(f),
+                        side: BorderSide.none,
+                        backgroundColor: theme.colorScheme.secondaryContainer,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 24),

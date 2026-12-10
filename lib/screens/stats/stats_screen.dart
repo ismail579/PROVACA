@@ -252,10 +252,18 @@ class _ChartCard extends StatelessWidget {
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 36,
-                        getTitlesWidget: (v, meta) => SideTitleWidget(
-                          meta: meta,
-                          child: Text(v.toStringAsFixed(0), style: theme.textTheme.bodySmall),
-                        ),
+                        getTitlesWidget: (v, meta) {
+                          // En üst/alt değer aralığa denk gelmiyorsa yazma; yoksa
+                          // komşu etiketle üst üste biner (ör. 150 ve 159).
+                          final onGrid = (v % meta.appliedInterval).abs() < 0.001;
+                          if ((v == meta.max || v == meta.min) && !onGrid) {
+                            return const SizedBox.shrink();
+                          }
+                          return SideTitleWidget(
+                            meta: meta,
+                            child: Text(v.toStringAsFixed(0), style: theme.textTheme.bodySmall),
+                          );
+                        },
                       ),
                     ),
                     bottomTitles: AxisTitles(

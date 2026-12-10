@@ -8,22 +8,59 @@ Malatya Turgut Özal Üniversitesi, Bilgisayar Mühendisliği Bölümü, Mobil P
 
 Kullanıcı sunumunu telefonuna kaydediyor, uygulama da prova bittiğinde şunları gösteriyor:
 
-- Kaç kez "şey", "yani", "işte" gibi dolgu kelime kullanıldığı
-- Dakikada kaç kelime konuşulduğu
-- Gemini'nin sunumla ilgili yorumu ve önerileri
-- PDF sunum yüklendiyse her slaytta ne kadar süre harcandığı
+- Kaç kez "şey", "yani", "işte", "hani", "ııı" gibi dolgu kelime kullanıldığı (kullanıcı kendi kelimelerini de ekleyebiliyor)
+- Dakikada kaç kelime konuşulduğu ve bunun rahat dinlenen aralıkta (90–130) olup olmadığı
+- Gemini'nin verdiği 100 üzerinden puan, güçlü yönler, 3 öneri ve akıcılık yorumu
+- Dolgu kelimeleri renkli işaretlenmiş konuşma metni
 - Önceki provalarla karşılaştırmalı gelişim grafikleri
+
+## Ekranlar
+
+| Ana sayfa | Kayıt | Sonuç | Geçmiş | İstatistik |
+|---|---|---|---|---|
+| <img src="docs/ekranlar/01_ana_sayfa.png" width="160"> | <img src="docs/ekranlar/09_kayit.png" width="160"> | <img src="docs/ekranlar/05_sonuc.png" width="160"> | <img src="docs/ekranlar/02_gecmis.png" width="160"> | <img src="docs/ekranlar/03_istatistik.png" width="160"> |
 
 ## Teknolojiler
 
 - Flutter / Dart (Android)
-- Firebase Authentication, Cloud Firestore
-- SQLite (sqflite)
-- Firebase AI Logic (Gemini)
+- Firebase Authentication, Cloud Firestore (kullanıcı bazlı güvenlik kuralları: `firestore.rules`)
+- SQLite (sqflite) ile çevrimdışı kopya
+- Firebase AI Logic (Gemini) ve Firebase App Check
+- record (ses kaydı), fl_chart (grafikler)
+
+## Klasör yapısı
+
+```
+lib/
+  core/      tema ve rota tanımları
+  models/    veri sınıfları
+  services/  Firebase, SQLite, Gemini, kayıt ve analiz servisleri
+  screens/   ekranlar (auth, home, rehearsal, history, stats, profile)
+  widgets/   ortak bileşenler
+  utils/     Türkçe metin ve biçimlendirme yardımcıları
+test/        analiz servisi birim testleri
+```
+
+## Çalıştırma
+
+App Check debug token'ı depoda tutulmuyor. Kök klasörde `dart_defines.json` dosyası oluşturulup token yazılmalı:
+
+```json
+{ "APPCHECK_DEBUG_TOKEN": "<Firebase konsoluna kaydedilen debug token>" }
+```
+
+Ardından:
+
+```
+flutter pub get
+flutter run --dart-define-from-file=dart_defines.json
+flutter test
+```
 
 ## Raporlar
 
 - [Rapor 1 – Proje Ön Raporu](raporlar/Provaca_Rapor1.pdf)
+- [Rapor 2 – Proje Sonuç Raporu](raporlar/Provaca_Rapor2.pdf)
 
 ## Ekip
 
