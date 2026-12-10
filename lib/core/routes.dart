@@ -4,9 +4,11 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/main_shell.dart';
 import '../models/recording.dart';
+import '../models/rehearsal.dart';
 import '../models/rehearsal_settings.dart';
 import '../screens/rehearsal/analyze_screen.dart';
 import '../screens/rehearsal/record_screen.dart';
+import '../screens/rehearsal/result_screen.dart';
 import '../screens/rehearsal/setup_screen.dart';
 import '../screens/splash_screen.dart';
 
@@ -20,6 +22,8 @@ class AppRoutes {
   static const setup = '/rehearsal/setup';
   static const record = '/rehearsal/record';
   static const analyze = '/rehearsal/analyze';
+  static const result = '/rehearsal/result';
+  static const detail = '/history/detail';
 
   /// Navigator isimli bir rota istediğinde bu fonksiyon çağrılır ve
   /// hangi ekranın açılacağına karar verir. Parametre gereken ekranlar
@@ -41,6 +45,10 @@ class AppRoutes {
         page = RecordScreen(settings: settings.arguments as RehearsalSettings);
       case analyze:
         page = AnalyzeScreen(recording: settings.arguments as Recording);
+      case result:
+        page = ResultScreen(rehearsal: settings.arguments as Rehearsal);
+      case detail:
+        page = ResultScreen(rehearsal: settings.arguments as Rehearsal, fromHistory: true);
       default:
         page = Scaffold(
           body: Center(child: Text('Sayfa bulunamadı: ${settings.name}')),

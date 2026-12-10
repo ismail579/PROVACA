@@ -24,3 +24,6 @@ android/key.properties
 # Diger
 .DS_Store
 *.log
+
+# App Check debug token (kisisel, depoya girmez)
+dart_defines.json
