@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/routes.dart';
+import '../../models/feedback.dart';
 import '../../models/recording.dart';
 import '../../models/rehearsal.dart';
 import '../../services/analysis_service.dart';
@@ -30,6 +31,12 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
   int _step = 0;
   String? _error;
 
+  // Tamamlanan adımların sonuçları saklanır; "Tekrar dene" denince
+  // biten adımlar (özellikle Gemini çağrıları) baştan yapılmaz.
+  String? _transcript;
+  SpeechMetrics? _metrics;
+  AiFeedback? _feedback;
+
   @override
   void initState() {
     super.initState();
@@ -37,37 +44,45 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
   }
 
   Future<void> _run() async {
-    setState(() {
-      _step = 0;
-      _error = null;
-    });
+    setState(() => _error = null);
     try {
       final rec = widget.recording;
 
       // 1) Yazıya dökme
-      final bytes = await File(rec.path).readAsBytes();
-      final transcript = await GeminiService.instance.transcribe(bytes);
-      if (transcript.isEmpty || transcript.contains(GeminiService.noSpeech)) {
-        throw const _NoSpeech();
+      if (_transcript == null) {
+        setState(() => _step = 0);
+        final bytes = await File(rec.path).readAsBytes();
+        final text = await GeminiService.instance.transcribe(bytes);
+        if (text.isEmpty || text.contains(GeminiService.noSpeech)) {
+          throw const _NoSpeech();
+        }
+        _transcript = text;
       }
+      final transcript = _transcript!;
 
       // 2) Dolgu kelimesi ve hız (kendi kodumuz)
-      setState(() => _step = 1);
-      final custom = await FirestoreService.instance.getCustomFillers();
-      final metrics = AnalysisService.analyze(
-        transcript: transcript,
-        duration: rec.duration,
-        customFillers: custom,
-      );
+      if (_metrics == null) {
+        setState(() => _step = 1);
+        final custom = await FirestoreService.instance.getCustomFillers();
+        _metrics = AnalysisService.analyze(
+          transcript: transcript,
+          duration: rec.duration,
+          customFillers: custom,
+        );
+      }
+      final metrics = _metrics!;
 
       // 3) Gemini geri bildirimi
-      setState(() => _step = 2);
-      final feedback = await GeminiService.instance.coach(
-        transcript: transcript,
-        metrics: metrics,
-        duration: rec.duration,
-        targetSec: rec.settings.targetSeconds,
-      );
+      if (_feedback == null) {
+        setState(() => _step = 2);
+        _feedback = await GeminiService.instance.coach(
+          transcript: transcript,
+          metrics: metrics,
+          duration: rec.duration,
+          targetSec: rec.settings.targetSeconds,
+        );
+      }
+      final feedback = _feedback!;
 
       // 4) Kayıt
       setState(() => _step = 3);
