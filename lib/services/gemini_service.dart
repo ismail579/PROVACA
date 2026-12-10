@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/feedback.dart';
 import 'analysis_service.dart';
@@ -14,32 +14,63 @@ class GeminiService {
   GeminiService._();
   static final GeminiService instance = GeminiService._();
 
-  static const _modelName = 'gemini-3.8-flash';
+  /// Önce ana model denenir. Google tarafında yoğunluk ("overloaded") ya da kota
+  /// dolması olursa kısa bir bekleyip tekrar denenir, yine olmazsa yedek modele geçilir.
+  static const _models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  static const _retryDelays = [Duration(seconds: 2), Duration(seconds: 5)];
 
   final _ai = FirebaseAI.googleAI();
 
-  late final GenerativeModel _transcriber = _ai.generativeModel(
-    model: _modelName,
-    generationConfig: GenerationConfig(temperature: 0),
-  );
+  static final _transcribeConfig = GenerationConfig(temperature: 0);
 
-  late final GenerativeModel _coach = _ai.generativeModel(
-    model: _modelName,
-    generationConfig: GenerationConfig(
-      temperature: 0.4,
-      responseMimeType: 'application/json',
-      responseSchema: Schema.object(
-        properties: {
-          'score': Schema.integer(description: '0-100 arası genel puan'),
-          'summary': Schema.string(description: 'Bir iki cümlelik genel değerlendirme'),
-          'strengths': Schema.array(items: Schema.string(), minItems: 2, maxItems: 3),
-          'improvements': Schema.array(items: Schema.string(), minItems: 3, maxItems: 3),
-          'fluency': Schema.string(description: 'Akıcılık hakkında kısa yorum'),
-        },
-        propertyOrdering: ['score', 'summary', 'strengths', 'improvements', 'fluency'],
-      ),
+  static final _coachConfig = GenerationConfig(
+    temperature: 0.4,
+    responseMimeType: 'application/json',
+    responseSchema: Schema.object(
+      properties: {
+        'score': Schema.integer(description: '0-100 arası genel puan'),
+        'summary': Schema.string(description: 'Bir iki cümlelik genel değerlendirme'),
+        'strengths': Schema.array(items: Schema.string(), minItems: 2, maxItems: 3),
+        'improvements': Schema.array(items: Schema.string(), minItems: 3, maxItems: 3),
+        'fluency': Schema.string(description: 'Akıcılık hakkında kısa yorum'),
+      },
+      propertyOrdering: ['score', 'summary', 'strengths', 'improvements', 'fluency'],
     ),
   );
+
+  /// Geçici hatalar: sunucu yoğun, geçici olarak kapalı ya da dakikalık kota dolu.
+  static bool _isTemporary(Object e) {
+    if (e is QuotaExceeded) return true;
+    final msg = e.toString().toLowerCase();
+    return msg.contains('overloaded') ||
+        msg.contains('unavailable') ||
+        msg.contains('503') ||
+        msg.contains('try again') ||
+        msg.contains('deadline');
+  }
+
+  /// İsteği sırayla modellere gönderir; her modelde birkaç kez yeniden dener.
+  Future<String> _generate(List<Content> prompt, GenerationConfig config) async {
+    Object? lastError;
+    for (final name in _models) {
+      final model = _ai.generativeModel(model: name, generationConfig: config);
+      for (var attempt = 0; attempt <= _retryDelays.length; attempt++) {
+        try {
+          final response = await model.generateContent(prompt);
+          debugPrint('Gemini cevap verdi: $name (deneme ${attempt + 1})');
+          return (response.text ?? '').trim();
+        } catch (e) {
+          if (!_isTemporary(e)) rethrow;
+          debugPrint('Gemini geçici hata ($name, deneme ${attempt + 1}): $e');
+          lastError = e;
+          if (attempt < _retryDelays.length) {
+            await Future.delayed(_retryDelays[attempt]);
+          }
+        }
+      }
+    }
+    throw lastError!;
+  }
 
   static const noSpeech = '[KONUŞMA YOK]';
 
@@ -56,10 +87,9 @@ Kurallar:
 - Konuşmacı etiketi, zaman damgası veya açıklama ekleme. Sadece metni döndür.
 - Kayıtta anlaşılır konuşma yoksa sadece $noSpeech yaz.
 ''';
-    final response = await _transcriber.generateContent([
+    return _generate([
       Content.multi([TextPart(prompt), InlineDataPart(mimeType, audio)]),
-    ]);
-    return (response.text ?? '').trim();
+    ], _transcribeConfig);
   }
 
   /// Metin ve ölçümlere göre koç geri bildirimi üretir.
@@ -97,15 +127,15 @@ konuşma hızı %15, süreye uyum %15. Çok kısa veya içeriksiz provalara dü�
 "strengths" için 2-3 somut güçlü yön, "improvements" için tam 3 tane uygulanabilir öneri yaz.
 Önerilerde mümkünse metinden kısa örnek ver. Her madde en fazla 2 cümle olsun.
 ''';
-    final response = await _coach.generateContent([Content.text(prompt)]);
-    final json = jsonDecode(response.text ?? '{}') as Map<String, dynamic>;
+    final text = await _generate([Content.text(prompt)], _coachConfig);
+    final json = jsonDecode(text.isEmpty ? '{}' : text) as Map<String, dynamic>;
     return AiFeedback.fromMap(json);
   }
 
   /// Hata mesajını kullanıcıya anlaşılır hale getirir.
   static String errorMessage(Object e) {
-    if (e is QuotaExceeded) {
-      return 'Yapay zeka kullanım sınırı doldu. Bir dakika sonra tekrar dene.';
+    if (_isTemporary(e)) {
+      return 'Yapay zeka servisi şu an çok yoğun. Birkaç saniye sonra tekrar dene.';
     }
     if (e is ServerException) {
       return 'Yapay zeka servisine ulaşılamadı: ${e.message}';
