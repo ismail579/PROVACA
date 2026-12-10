@@ -9,6 +9,7 @@ import '../../models/rehearsal.dart';
 import '../../services/analysis_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/gemini_service.dart';
+import '../../services/rehearsal_repository.dart';
 
 /// Kayıttan sonra açılır. Sırasıyla: yazıya dökme -> yerel hesaplar ->
 /// yapay zeka geri bildirimi -> Firestore'a kayıt. Bitince sonuç ekranına geçer.
@@ -86,7 +87,7 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
 
       // 4) Kayıt
       setState(() => _step = 3);
-      final saved = await FirestoreService.instance.saveRehearsal(Rehearsal(
+      final saved = await RehearsalRepository.instance.save(Rehearsal(
         title: rec.settings.title,
         createdAt: DateTime.now(),
         durationSec: rec.duration.inSeconds,

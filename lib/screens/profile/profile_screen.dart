@@ -52,12 +52,13 @@ class ProfileScreen extends StatelessWidget {
                 style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline)),
           ),
           const SizedBox(height: 24),
-          const Card(
+          Card(
             child: ListTile(
-              leading: Icon(Icons.text_fields),
-              title: Text('Dolgu kelimelerim'),
-              subtitle: Text('şey, yani, işte, hani, ııı + kendi eklediklerin'),
-              trailing: Icon(Icons.chevron_right),
+              leading: const Icon(Icons.text_fields),
+              title: const Text('Dolgu kelimelerim'),
+              subtitle: const Text('şey, yani, işte, hani, ııı + kendi eklediklerin'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pushNamed(context, AppRoutes.fillers),
             ),
           ),
           const SizedBox(height: 8),

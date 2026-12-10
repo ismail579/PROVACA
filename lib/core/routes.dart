@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/main_shell.dart';
+import '../screens/profile/fillers_screen.dart';
 import '../models/recording.dart';
 import '../models/rehearsal.dart';
 import '../models/rehearsal_settings.dart';
@@ -24,6 +25,7 @@ class AppRoutes {
   static const analyze = '/rehearsal/analyze';
   static const result = '/rehearsal/result';
   static const detail = '/history/detail';
+  static const fillers = '/profile/fillers';
 
   /// Navigator isimli bir rota istediğinde bu fonksiyon çağrılır ve
   /// hangi ekranın açılacağına karar verir. Parametre gereken ekranlar
@@ -49,6 +51,8 @@ class AppRoutes {
         page = ResultScreen(rehearsal: settings.arguments as Rehearsal);
       case detail:
         page = ResultScreen(rehearsal: settings.arguments as Rehearsal, fromHistory: true);
+      case fillers:
+        page = const FillersScreen();
       default:
         page = Scaffold(
           body: Center(child: Text('Sayfa bulunamadı: ${settings.name}')),

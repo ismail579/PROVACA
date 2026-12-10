@@ -2,22 +2,30 @@ import 'package:flutter/material.dart';
 
 import '../../core/routes.dart';
 import '../../models/rehearsal.dart';
-import '../../services/firestore_service.dart';
+import '../../services/rehearsal_repository.dart';
 import '../../utils/format.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/score_ring.dart';
 
-/// Geçmiş provalar. Firestore'u canlı dinler: yeni prova kaydedilince
-/// liste kendiliğinden güncellenir.
-class HistoryScreen extends StatelessWidget {
+/// Geçmiş provalar. Önce telefondaki SQLite kopyası gösterilir, ardından
+/// Firestore canlı dinlenir: yeni prova kaydedilince liste kendiliğinden güncellenir.
+class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
+
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  // Akış bir kez oluşturulur; her çizimde yeniden açılmaz.
+  late final Stream<List<Rehearsal>> _stream = RehearsalRepository.instance.watch();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Geçmiş')),
       body: StreamBuilder<List<Rehearsal>>(
-        stream: FirestoreService.instance.watchRehearsals(),
+        stream: _stream,
         builder: (context, snap) {
           if (snap.hasError) {
             return EmptyState(

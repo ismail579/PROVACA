@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/routes.dart';
 import '../../models/rehearsal.dart';
 import '../../services/analysis_service.dart';
-import '../../services/firestore_service.dart';
+import '../../services/rehearsal_repository.dart';
 import '../../utils/format.dart';
 import '../../widgets/score_ring.dart';
 
@@ -27,7 +27,7 @@ class ResultScreen extends StatelessWidget {
       ),
     );
     if (ok != true || rehearsal.id == null) return;
-    await FirestoreService.instance.deleteRehearsal(rehearsal.id!);
+    await RehearsalRepository.instance.delete(rehearsal.id!);
     if (context.mounted) Navigator.pop(context);
   }
 
