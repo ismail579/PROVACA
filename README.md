@@ -1,3 +1,5 @@
+<img src="docs/ikon/provaca_ikon_512.png" width="96" align="right">
+
 # Provaca
 
 Türkçe konuşmaya göre tasarlanmış, yapay zeka destekli bir sunum prova uygulaması.
