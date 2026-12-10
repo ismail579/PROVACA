@@ -13,15 +13,19 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // App Check: Gemini'ye sadece bizim uygulamamızdan istek gelmesini sağlar.
-  // Geliştirirken "debug" sağlayıcı kullanılır; token Firebase konsoluna eklenir.
   // Token herkese açık depoya yazılmaz, derlerken dışarıdan verilir:
-  //   flutter run --dart-define=APPCHECK_DEBUG_TOKEN=...
-  // Mağaza sürümünde Play Integrity kullanılır.
+  //   flutter run --dart-define-from-file=dart_defines.json
+  // - Token verildiyse "debug" sağlayıcı o token ile çalışır. Geliştirme ve
+  //   GitHub'da paylaşılan APK bu yolu kullanır (APK'nin token'ı ayrıdır,
+  //   Firebase konsolundan tek başına iptal edilebilir).
+  // - Token yoksa mağaza sürümünde Play Integrity kullanılır.
   const debugToken = String.fromEnvironment('APPCHECK_DEBUG_TOKEN');
   await FirebaseAppCheck.instance.activate(
-    providerAndroid: kReleaseMode
-        ? const AndroidPlayIntegrityProvider()
-        : AndroidDebugProvider(debugToken: debugToken.isEmpty ? null : debugToken),
+    providerAndroid: debugToken.isNotEmpty
+        ? const AndroidDebugProvider(debugToken: debugToken)
+        : kReleaseMode
+            ? const AndroidPlayIntegrityProvider()
+            : const AndroidDebugProvider(),
   );
   runApp(const ProvacaApp());
 }

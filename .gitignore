@@ -26,4 +26,4 @@ android/key.properties
 *.log
 
 # App Check debug token (kisisel, depoya girmez)
-dart_defines.json
+dart_defines*.json

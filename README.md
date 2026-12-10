@@ -16,6 +16,16 @@ Kullanıcı sunumunu telefonuna kaydediyor, uygulama da prova bittiğinde şunla
 - Dolgu kelimeleri renkli işaretlenmiş konuşma metni
 - Önceki provalarla karşılaştırmalı gelişim grafikleri
 
+## İndir (Android)
+
+**[Provaca.apk dosyasını indir](https://github.com/ismail579/PROVACA/releases/latest/download/Provaca.apk)** – tüm sürümler: [Releases](https://github.com/ismail579/PROVACA/releases)
+
+1. Linke telefondan tıklayıp APK'yi indirin.
+2. Açınca telefon "bilinmeyen uygulamalar" için izin isteyebilir; tarayıcıya ya da Dosyalarım uygulamasına bu izni verin.
+3. Kurulum bitince Provaca'yı açıp hesap oluşturun. İlk kayıtta mikrofon izni istenir.
+
+Android 7.0 ve üzeri gerekir. Uygulama Play Store dışından kurulduğu için Play Protect uyarı gösterebilir; "Yine de yükle" ile devam edilebilir.
+
 ## Ekranlar
 
 | Ana sayfa | Kayıt | Sonuç | Geçmiş | İstatistik |

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_ai/firebase_ai.dart';
@@ -14,10 +15,17 @@ class GeminiService {
   GeminiService._();
   static final GeminiService instance = GeminiService._();
 
-  /// Önce ana model denenir. Google tarafında yoğunluk ("overloaded") ya da kota
-  /// dolması olursa kısa bir bekleyip tekrar denenir, yine olmazsa yedek modele geçilir.
+  /// Önce ana model denenir. Google tarafında yoğunluk ("overloaded"), kota dolması
+  /// ya da cevabın gecikmesi olursa aynı modelde ısrar edilmez, hemen yedek modele
+  /// geçilir. Hiçbiri cevap vermezse kısa bir bekleyip tur tekrarlanır.
   static const _models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   static const _retryDelays = [Duration(seconds: 2), Duration(seconds: 5)];
+
+  /// Sorun çıkaran model bir süre "dinlenmeye" alınır; bu sürede önce diğer model
+  /// denenir. Kotası dolan modelin her istekte boşuna beklemesinin önüne geçer.
+  static const _quotaCooldown = Duration(minutes: 10);
+  static const _busyCooldown = Duration(minutes: 1);
+  final _cooldownUntil = <String, DateTime>{};
 
   final _ai = FirebaseAI.googleAI();
 
@@ -38,9 +46,9 @@ class GeminiService {
     ),
   );
 
-  /// Geçici hatalar: sunucu yoğun, geçici olarak kapalı ya da dakikalık kota dolu.
+  /// Geçici hatalar: sunucu yoğun, geçici olarak kapalı, kota dolu ya da cevap gecikti.
   static bool _isTemporary(Object e) {
-    if (e is QuotaExceeded) return true;
+    if (e is QuotaExceeded || e is TimeoutException) return true;
     final msg = e.toString().toLowerCase();
     return msg.contains('overloaded') ||
         msg.contains('unavailable') ||
@@ -49,23 +57,37 @@ class GeminiService {
         msg.contains('deadline');
   }
 
-  /// İsteği sırayla modellere gönderir; her modelde birkaç kez yeniden dener.
-  Future<String> _generate(List<Content> prompt, GenerationConfig config) async {
+  /// Dinlenmede olmayan modeller; hepsi dinlenmedeyse yine de hepsi denenir.
+  List<String> _availableModels() {
+    final now = DateTime.now();
+    final ready = _models.where((m) => !(_cooldownUntil[m]?.isAfter(now) ?? false)).toList();
+    return ready.isEmpty ? _models : ready;
+  }
+
+  /// İsteği sırayla modellere gönderir. Bir model hata verirse sıradakine geçilir.
+  Future<String> _generate(
+    List<Content> prompt,
+    GenerationConfig config, {
+    required Duration timeout,
+  }) async {
     Object? lastError;
-    for (final name in _models) {
-      final model = _ai.generativeModel(model: name, generationConfig: config);
-      for (var attempt = 0; attempt <= _retryDelays.length; attempt++) {
+    for (var round = 0; round <= _retryDelays.length; round++) {
+      if (round > 0) await Future.delayed(_retryDelays[round - 1]);
+      for (final name in _availableModels()) {
+        final model = _ai.generativeModel(model: name, generationConfig: config);
+        final started = DateTime.now();
         try {
-          final response = await model.generateContent(prompt);
-          debugPrint('Gemini cevap verdi: $name (deneme ${attempt + 1})');
+          final response = await model.generateContent(prompt).timeout(timeout);
+          final secs = DateTime.now().difference(started).inMilliseconds / 1000;
+          debugPrint('Gemini cevap verdi: $name (tur ${round + 1}, ${secs.toStringAsFixed(1)} sn)');
+          _cooldownUntil.remove(name);
           return (response.text ?? '').trim();
         } catch (e) {
           if (!_isTemporary(e)) rethrow;
-          debugPrint('Gemini geçici hata ($name, deneme ${attempt + 1}): $e');
+          debugPrint('Gemini geçici hata ($name, tur ${round + 1}): $e');
           lastError = e;
-          if (attempt < _retryDelays.length) {
-            await Future.delayed(_retryDelays[attempt]);
-          }
+          _cooldownUntil[name] =
+              DateTime.now().add(e is QuotaExceeded ? _quotaCooldown : _busyCooldown);
         }
       }
     }
@@ -87,9 +109,14 @@ Kurallar:
 - Konuşmacı etiketi, zaman damgası veya açıklama ekleme. Sadece metni döndür.
 - Kayıtta anlaşılır konuşma yoksa sadece $noSpeech yaz.
 ''';
-    return _generate([
-      Content.multi([TextPart(prompt), InlineDataPart(mimeType, audio)]),
-    ], _transcribeConfig);
+    // Kayıt 32 kbps (saniyede ~4 KB). Uzun kayıtlarda cevap da uzun süreceği için
+    // bekleme sınırı kaydın uzunluğuna göre artar: 40 sn + her dakika için 6 sn.
+    final audioSec = audio.length ~/ 4000;
+    return _generate(
+      [Content.multi([TextPart(prompt), InlineDataPart(mimeType, audio)])],
+      _transcribeConfig,
+      timeout: Duration(seconds: 40 + audioSec ~/ 10),
+    );
   }
 
   /// Metin ve ölçümlere göre koç geri bildirimi üretir.
@@ -127,13 +154,23 @@ konuşma hızı %15, süreye uyum %15. Çok kısa veya içeriksiz provalara dü�
 "strengths" için 2-3 somut güçlü yön, "improvements" için tam 3 tane uygulanabilir öneri yaz.
 Önerilerde mümkünse metinden kısa örnek ver. Her madde en fazla 2 cümle olsun.
 ''';
-    final text = await _generate([Content.text(prompt)], _coachConfig);
+    final text = await _generate(
+      [Content.text(prompt)],
+      _coachConfig,
+      timeout: const Duration(seconds: 40),
+    );
     final json = jsonDecode(text.isEmpty ? '{}' : text) as Map<String, dynamic>;
     return AiFeedback.fromMap(json);
   }
 
   /// Hata mesajını kullanıcıya anlaşılır hale getirir.
   static String errorMessage(Object e) {
+    if (e is QuotaExceeded) {
+      return 'Yapay zekanın ücretsiz kullanım sınırı doldu. Biraz sonra tekrar dene.';
+    }
+    if (e is TimeoutException) {
+      return 'Yapay zeka zamanında cevap vermedi. İnternetini kontrol edip tekrar dene.';
+    }
     if (_isTemporary(e)) {
       return 'Yapay zeka servisi şu an çok yoğun. Birkaç saniye sonra tekrar dene.';
     }
