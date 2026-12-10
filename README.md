@@ -72,7 +72,7 @@ flutter test
 ## Raporlar
 
 - [Rapor 1 – Proje Ön Raporu](raporlar/Provaca_Rapor1.pdf)
-- [Rapor 2 – Proje Sonuç Raporu](raporlar/Provaca_Rapor_2.docx)
+- [Rapor 2 – Proje Sonuç Raporu](raporlar/PROVACA_Rapor_2.pdf)
 
 ## Ekip
 
